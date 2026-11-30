@@ -2,7 +2,7 @@
 
 Native Kotlin/Compose client for the owner's home-server dashboard. The web dashboard and
 its backend are the upstream project; this app follows them. README.md covers user
-journeys, signing keys and the F-Droid setup in detail; this file is what you need to
+journeys and signing keys in detail; this file is what you need to
 work here.
 
 ## Upstream
@@ -43,26 +43,26 @@ export JAVA_HOME=$(/usr/libexec/java_home -v 21)
 
 ## Shipping
 
-`git ship` (a repo-local alias: `git push origin master && scripts/deploy.sh`) is the only
-way builds reach the phones. It runs the unit tests, builds a signed release with
-versionCode = commit count, checks the signing certificate, uploads to the F-Droid repo
-on the server and confirms the index lists the new version. Phones update from F-Droid.
+`scripts/install.sh` is how builds reach the phones: over adb, from this Mac. It runs the
+unit tests, builds a signed release with versionCode = commit count and runs
+`adb install -r` on every connected phone (or on the serials given).
 
-- It deploys only a clean, pushed `master`. Commit first; work directly on `master`.
-- Ship only when the owner asks for it. Pushing publishes to a public GitHub repo.
+- It builds the working tree. Commit and push what the phones run; work directly on
+  `master`.
+- Install on a phone only when the owner asks for it. Pushing publishes to a public
+  GitHub repo.
 - Never put keystores, passwords or API keys in git. The keystore password is read from
-  the macOS Keychain by `scripts/deploy.sh`.
+  the macOS Keychain by `scripts/install.sh`.
 - No GitHub self-hosted runner: the repo is public.
-- `handoff-android-fdroid-pipeline.md` is a leftover note; leave it untracked.
 
 ## Checking changes for real
 
 - Unit tests cover view models and pure helpers. Repositories are `open` so tests
   subclass them as fakes (see `StorageAndDownloadsTest`, `MetricHistoryTest`); there is
   no mocking library.
-- On a phone: if `adb devices` shows one, install the signed release over the F-Droid
-  copy with the *installed* versionCode (same key, so `adb install -r` works), then
-  launch and read `adb logcat -b crash -d`. The phone is often locked or off adb; say so
+- On a phone: if `adb devices` shows one, run `scripts/install.sh`, then launch and read
+  `adb logcat -b crash -d`. A crash from before a reboot is still in
+  `adb shell dumpsys dropbox --print data_app_crash`. The phone is often locked or off adb; say so
   rather than claiming a visual check.
 - To see a composable or a whole screen without a phone, add Paparazzi temporarily:
   plugin `id("app.cash.paparazzi") version "2.0.0-alpha05.1"` in `app/build.gradle.kts`,
@@ -81,8 +81,8 @@ on the server and confirms the index lists the new version. Phones update from F
   also reachable as `dash.local`. It is the owner's live home server: read freely, but
   ask before changing or deleting anything on it.
 - nginx on :80 routes by host name. `dash.local` proxies the dashboard backend (node,
-  127.0.0.1:3001). A request by IP reaches the default site, which serves only the
-  F-Droid repo at `/fdroid/repo` (from `/mnt/storage/fdroid`), so `/api` by IP is a 404.
+  127.0.0.1:3001). A request by IP reaches the default site, which does not proxy
+  the backend, so `/api` by IP is a 404.
 - qBittorrent runs in Docker (`docker exec qbittorrent curl -s http://127.0.0.1:8080/api/v2/...`).
   The media library is `/mnt/storage/Server`, mounted in the container as `/downloads`.
 

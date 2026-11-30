@@ -24,35 +24,25 @@ debug keystore is not a stable deployment identity: CI APKs may not update a
 locally signed installation. For daily USB iteration build on the same Mac.
 CI release builds are minified but unsigned.
 
-## Delivery to phones (self-hosted F-Droid)
+## Delivery to phones (adb)
 
-Phones get releases from an F-Droid repo on the home server, not over adb:
+Phones get releases over adb from this Mac:
 
+```sh
+scripts/install.sh              # every connected phone
+scripts/install.sh SERIAL ...   # only these
 ```
-git ship   →  Mac: tests + signed assembleRelease (versionCode = commits on master)
-           →  scp to orangepi:/mnt/storage/fdroid  →  fdroid update (signed index)
-           →  nginx http://192.168.0.30/fdroid/repo  →  F-Droid on each phone
-```
 
-- `git ship` is a repo-local alias: `git config alias.ship '!git push origin master && scripts/deploy.sh'`.
-  `scripts/deploy.sh` only deploys a clean `master` that is already on GitHub, and
-  refuses an APK not signed with the release certificate
-  (SHA-256 `9a2c6152…db9b3a41`).
+- `scripts/install.sh` runs the unit tests, builds a signed, minified release
+  (versionCode = commits on master) and runs `adb install -r` on each phone. Android
+  keeps the app's data and refuses an older build.
 - **App signing key:** `~/.android/keystores/unified-dashboard-release.jks`, password in the
-  macOS Keychain (service `unified-dashboard-release-keystore`). Never in git.
-- **Repo index key:** `/mnt/storage/fdroid/keystore.p12` on the server (copy in
-  `~/.android/keystores/fdroid-repo-backup/`). Fingerprint
-  `D7EAF236D8639B92E178341068442BBE8A268A004F725DDCD20557C9DE9351A5`.
-- **Back up both keys and the Keychain entry off this Mac.** Losing either one means
+  macOS Keychain (service `unified-dashboard-release-keystore`). Never in git. Its
+  certificate is SHA-256 `9a2c6152…db9b3a41`.
+- **Back up the key and the Keychain entry off this Mac.** Losing either one means
   uninstalling and reinstalling the app on every phone.
-- Server setup is idempotent: `ssh orangepi 'bash -s' < scripts/setup-orangepi.sh`.
-  Repo data lives on the SSD, outside the `Server/` media library.
-
-Adding a phone (once): install the F-Droid client, then add the repo
-`http://192.168.0.30/fdroid/repo?fingerprint=D7EAF236D8639B92E178341068442BBE8A268A004F725DDCD20557C9DE9351A5`
-(Settings › Repositories › +). A copy installed from Android Studio or adb is signed
-with a debug key: uninstall it first (this clears its saved server URL). Updates
-arrive when F-Droid refreshes; pull to refresh to check immediately.
+- A copy installed from Android Studio is signed with a debug key: uninstall it first
+  (this clears its saved server URL).
 
 ## User journeys
 

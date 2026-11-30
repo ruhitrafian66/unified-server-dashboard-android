@@ -15,12 +15,12 @@ android {
         applicationId = "com.unifiedserver.dashboard"
         minSdk = 26
         targetSdk = 34
-        // Deploys pass -PversionCode=<commit count> so every F-Droid build is newer.
+        // scripts/install.sh passes -PversionCode=<commit count> so every build is newer.
         versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
         versionName = "1.0.$versionCode"
     }
 
-    // Release signing only when scripts/deploy.sh provides the key (kept out of git;
+    // Release signing only when scripts/install.sh provides the key (kept out of git;
     // its password comes from the macOS Keychain). Other release builds stay unsigned.
     val releaseKeystore = System.getenv("RELEASE_KEYSTORE")?.let(::file)?.takeIf { it.exists() }
     signingConfigs {
